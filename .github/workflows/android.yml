@@ -1,0 +1,53 @@
+
+name: Build TFD Macro APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Check Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME"
+
+      - name: Extract Android project
+        run: |
+          mkdir -p source
+          unzip -o TFD_Macro_Android_WebBuild.zip -d source
+          test -d source/TFD_Macro_Android
+
+      - name: Build Debug APK
+        run: |
+          cd source/TFD_Macro_Android
+          gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: TFD-Macro-APK
+          path: source/TFD_Macro_Android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
